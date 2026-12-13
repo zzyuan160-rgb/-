@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>傻子，你来了 | Fool's Welcome</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans SC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        paper: '#FAFAFA',
+                        ink: '#111111',
+                        muted: '#737373',
+                        hairline: '#E5E5E5',
+                        accent: '#2563EB', // 克制的钴蓝色点缀
+                    },
+                    animation: {
+                        'fade-up': 'fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeUp: {
+                            '0%': { opacity: 0, transform: 'translateY(8px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FAFAFA;
+            color: #111111;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        /* 极简滚动条隐藏 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 细微点击反馈 */
+        .phrase-trigger {
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        .phrase-trigger:active {
+            transform: scale(0.985);
+            opacity: 0.75;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-accent/15 selection:text-accent">
+
+    <!-- 顶部极简导航栏 -->
+    <header class="w-full max-w-4xl mx-auto px-6 sm:px-10 pt-8 pb-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <span class="text-sm font-semibold tracking-tight text-ink">Fool's Welcome</span>
+            <span class="text-hairline hidden sm:inline">/</span>
+            <span class="text-xs text-muted hidden sm:inline">多语言问候</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <!-- 设备语言匹配状态胶囊 -->
+            <button id="device-match-pill" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-hairline text-xs text-muted transition-colors">
+                <span id="device-match-dot" class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+                <span id="device-match-text">已匹配设备语言：简体中文</span>
+            </button>
+
+            <!-- 全部语言开关按钮 -->
+            <button type="button" onclick="toggleWallModal(true)"
+                class="px-3.5 py-1.5 rounded-full bg-white hover:bg-neutral-100 border border-hairline text-xs font-medium text-ink transition-colors cursor-pointer">
+                全部语言 (<span id="total-count-badge">24</span>)
+            </button>
+        </div>
+    </header>
+
+    <!-- 中央核心排版展示区 -->
+    <main class="flex-1 flex flex-col items-center justify-center px-6 sm:px-10 py-12 w-full max-w-4xl mx-auto text-center">
+        
+        <div id="stage-container" class="w-full flex flex-col items-center">
+            <!-- 语言标识行 -->
+            <div class="inline-flex items-center gap-2 text-xs sm:text-sm text-muted mb-6 sm:mb-8">
+                <span id="lang-flag" class="text-base">🇨🇳</span>
+                <span id="lang-name" class="font-medium text-ink">中文 (简体)</span>
+                <span class="text-neutral-300">·</span>
+                <span id="lang-native">简体中文</span>
+            </div>
+
+            <!-- 核心展示大字 (点击触发克制彩蛋提示) -->
+            <div onclick="handlePhraseClick()" role="button" tabindex="0" aria-label="点击查看提示"
+                onkeydown="if(event.key==='Enter') handlePhraseClick()"
+                class="phrase-trigger cursor-pointer max-w-3xl px-2">
+                <h1 id="main-phrase" class="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.15] text-ink break-words">
+                    傻子，你来了
+                </h1>
+            </div>
+
+            <!-- 读音注音 -->
+            <p id="lang-pronunciation" class="mt-6 sm:mt-8 text-sm sm:text-base font-mono text-muted tracking-wide">
+                Shǎ zi, nǐ lái le
+            </p>
+
+            <!-- 极简单行注释与轻量化彩蛋微提示 -->
+            <div class="mt-3 min-h-[24px] flex items-center justify-center">
+                <p id="sub-caption" class="text-xs sm:text-sm text-neutral-400 transition-opacity duration-200">
+                    点击文字或按空格键切换
+                </p>
+            </div>
+        </div>
+
+        <!-- 底部双按钮操作栏 -->
+        <div class="mt-12 sm:mt-16 flex items-center justify-center gap-3">
+            <button type="button" onclick="nextLanguage()"
+                class="px-6 py-2.5 rounded-full bg-ink hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer">
+                换一种语言
+            </button>
+
+            <button id="speak-btn" type="button" onclick="speakCurrentPhrase()"
+                class="px-5 py-2.5 rounded-full bg-white hover:bg-neutral-100 border border-hairline text-ink text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer">
+                <svg id="speak-icon" class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span id="speak-label">朗读</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- 底部极简状态栏 -->
+    <footer class="w-full max-w-4xl mx-auto px-6 sm:px-10 py-6 flex items-center justify-between text-xs text-neutral-400 border-t border-hairline/60">
+        <span>按 <kbd class="font-mono text-neutral-500">Space</kbd> 随机切换</span>
+        <button type="button" onclick="copyCurrentPhrase()" class="hover:text-ink transition-colors cursor-pointer">
+            复制当前文案
+        </button>
+    </footer>
+
+    <!-- 轻量化底部消息提示 (Toast) -->
+    <div id="toast-notification" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+        <div class="px-4 py-2 rounded-full bg-ink text-white text-xs font-medium shadow-sm">
+            <span id="toast-message">已复制到剪贴板</span>
+        </div>
+    </div>
+
+    <!-- 全部语言目录弹窗 (Modal) -->
+    <div id="wall-modal" onclick="if(event.target === this) toggleWallModal(false)"
+        class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/25 backdrop-blur-[2px]">
+        <div class="w-full max-w-3xl max-h-[82vh] rounded-2xl bg-white border border-hairline shadow-xl flex flex-col overflow-hidden animate-fade-up">
+            
+            <!-- Modal 头部与搜索 -->
+            <div class="px-6 py-4 border-b border-hairline flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 flex-1">
+                    <svg class="w-4 h-4 text-neutral-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input id="search-input" type="text" oninput="renderLanguageWall()" placeholder="搜索语言、国家或发音..."
+                        class="w-full text-sm text-ink placeholder-neutral-400 bg-transparent focus:outline-none">
+                </div>
+
+                <button type="button" onclick="toggleWallModal(false)" aria-label="关闭"
+                    class="w-7 h-7 rounded-full hover:bg-neutral-100 flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 语言列表网格 -->
+            <div id="wall-grid" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 no-scrollbar">
+                <!-- 由 JS 动态渲染 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 多语言数据库 (24种语言及趣味编码)
+        // ==========================================
+        const LANGUAGES = [
+            {
+                id: 'zh',
+                matchCodes: ['zh-cn', 'zh-sg', 'zh-hans', 'zh'],
+                flag: '🇨🇳',
+                name: '中文 (简体)',
+                native: '简体中文',
+                phrase: '傻子，你来了',
+                pronunciation: 'Shǎ zi, nǐ lái le',
+                speechLang: 'zh-CN'
+            },
+            {
+                id: 'yue',
+                matchCodes: ['zh-hk', 'zh-mo', 'zh-tw', 'zh-hant', 'yue'],
+                flag: '🇭🇰',
+                name: '粤语 / 繁體中文',
+                native: '廣東話 / 繁體',
+                phrase: '傻仔，你嚟啦',
+                pronunciation: 'So4 zai2, nei5 lai4 laa1',
+                speechLang: 'zh-HK'
+            },
+            {
+                id: 'en',
+                matchCodes: ['en'],
+                flag: '🇬🇧',
+                name: '英语',
+                native: 'English',
+                phrase: "You're here, dummy!",
+                pronunciation: 'Yoor heer, duh-mee!',
+                speechLang: 'en-US'
+            },
+            {
+                id: 'ja',
+                matchCodes: ['ja'],
+                flag: '🇯🇵',
+                name: '日语',
+                native: '日本語',
+                phrase: 'バカ、来たんだな',
+                pronunciation: 'Baka, kitanda na',
+                speechLang: 'ja-JP'
+            },
+            {
+                id: 'ko',
+                matchCodes: ['ko'],
+                flag: '🇰🇷',
+                name: '韩语',
+                native: '한국어',
+                phrase: '바보야, 왔구나',
+                pronunciation: 'Babo-ya, wat-guna',
+                speechLang: 'ko-KR'
+            },
+            {
+                id: 'fr',
+                matchCodes: ['fr'],
+                flag: '🇫🇷',
+                name: '法语',
+                native: 'Français',
+                phrase: 'Idiot, tu es là !',
+                pronunciation: 'Ee-dyoh, tew eh lah!',
+                speechLang: 'fr-FR'
+            },
+            {
+                id: 'de',
+                matchCodes: ['de'],
+                flag: '🇩🇪',
+                name: '德语',
+                native: 'Deutsch',
+                phrase: 'Dummkopf, du bist da!',
+                pronunciation: 'Doom-kopf, doo bist dah!',
+                speechLang: 'de-DE'
+            },
+            {
+                id: 'es',
+                matchCodes: ['es'],
+                flag: '🇪🇸',
+                name: '西班牙语',
+                native: 'Español',
+                phrase: '¡Tonto, ya llegaste!',
+                pronunciation: 'Ton-toh, yah yeh-gahs-teh!',
+                speechLang: 'es-ES'
+            },
+            {
+                id: 'ru',
+                matchCodes: ['ru'],
+                flag: '🇷🇺',
+                name: '俄语',
+                native: 'Русский',
+                phrase: 'Дурак, ты пришёл!',
+                pronunciation: 'Doo-rak, ty pree-shol!',
+                speechLang: 'ru-RU'
+            },
+            {
+                id: 'it',
+                matchCodes: ['it'],
+                flag: '🇮🇹',
+                name: '意大利语',
+                native: 'Italiano',
+                phrase: 'Sciocco, sei arrivato!',
+                pronunciation: 'Shok-koh, say ar-ree-vah-toh!',
+                speechLang: 'it-IT'
+            },
+            {
+                id: 'pt',
+                matchCodes: ['pt'],
+                flag: '🇧🇷',
+                name: '葡萄牙语',
+                native: 'Português',
+                phrase: 'Bobo, você chegou!',
+                pronunciation: 'Boh-boh, voh-seh sheh-goh!',
+                speechLang: 'pt-BR'
+            },
+            {
+                id: 'th',
+                matchCodes: ['th'],
+                flag: '🇹🇭',
+                name: '泰语',
+                native: 'ภาษาไทย',
+                phrase: 'เจ้าบ้า มาแล้วเหรอ',
+                pronunciation: 'Jao bâa, maa láew rěr',
+                speechLang: 'th-TH'
+            },
+            {
+                id: 'vi',
+                matchCodes: ['vi'],
+                flag: '🇻🇳',
+                name: '越南语',
+                native: 'Tiếng Việt',
+                phrase: 'Đồ ngốc, bạn đến rồi!',
+                pronunciation: 'Doh ngok, ban den zoi!',
+                speechLang: 'vi-VN'
+            },
+            {
+                id: 'id',
+                matchCodes: ['id'],
+                flag: '🇮🇩',
+                name: '印尼语',
+                native: 'Bahasa Indonesia',
+                phrase: 'Bodoh, kamu sudah datang!',
+                pronunciation: 'Bo-doh, ka-mu su-dah da-tang!',
+                speechLang: 'id-ID'
+            },
+            {
+                id: 'ar',
+                matchCodes: ['ar'],
+                flag: '🇸🇦',
+                name: '阿拉伯语',
+                native: 'العربية',
+                phrase: 'أيها الأحمق، لقد أتيت!',
+                pronunciation: 'Ayyuhal-ahmaq, laqad atayt!',
+                speechLang: 'ar-SA'
+            },
+            {
+                id: 'hi',
+                matchCodes: ['hi'],
+                flag: '🇮🇳',
+                name: '印地语',
+                native: 'हिन्दी',
+                phrase: 'बुद्धू, तुम आ गए!',
+                pronunciation: 'Buddhoo, tum aa gaye!',
+                speechLang: 'hi-IN'
+            },
+            {
+                id: 'nl',
+                matchCodes: ['nl'],
+                flag: '🇳🇱',
+                name: '荷兰语',
+                native: 'Nederlands',
+                phrase: 'Gekkie, je bent er!',
+                pronunciation: 'Hek-kee, yuh bent er!',
+                speechLang: 'nl-NL'
+            },
+            {
+                id: 'sv',
+                matchCodes: ['sv'],
+                flag: '🇸🇪',
+                name: '瑞典语',
+                native: 'Svenska',
+                phrase: 'Dumhuvud, du är här!',
+                pronunciation: 'Doom-hoo-vud, doo air hair!',
+                speechLang: 'sv-SE'
+            },
+            {
+                id: 'tr',
+                matchCodes: ['tr'],
+                flag: '🇹🇷',
+                name: '土耳其语',
+                native: 'Türkçe',
+                phrase: 'Aptal, geldin demek!',
+                pronunciation: 'Ap-tal, gel-din de-mek!',
+                speechLang: 'tr-TR'
+            },
+            {
+                id: 'pl',
+                matchCodes: ['pl'],
+                flag: '🇵🇱',
+                name: '波兰语',
+                native: 'Polski',
+                phrase: 'Głupku, przyszedłeś!',
+                pronunciation: 'Gwoop-koo, pshi-shed-wesh!',
+                speechLang: 'pl-PL'
+            },
+            {
+                id: 'la',
+                matchCodes: ['la'],
+                flag: '🏛️',
+                name: '拉丁语',
+                native: 'Latina',
+                phrase: 'Stulte, advenisti!',
+                pronunciation: 'Stool-teh, ad-weh-nees-tee!',
+                speechLang: 'it-IT'
+            },
+            {
+                id: 'eo',
+                matchCodes: ['eo'],
+                flag: '🌐',
+                name: '世界语',
+                native: 'Esperanto',
+                phrase: 'Stultulo, vi venis!',
+                pronunciation: 'Stool-too-lo, vee veh-nees!',
+                speechLang: 'es-ES'
+            },
+            {
+                id: 'morse',
+                matchCodes: [],
+                flag: '📡',
+                name: '摩斯电码',
+                native: 'Morse Code',
+                phrase: '..-. --- --- .-.. --..-- / -.-- --- ..- .-. . / .... . .-. .',
+                pronunciation: "FOOL, YOU'RE HERE",
+                speechLang: 'en-US'
+            },
+            {
+                id: 'binary',
+                matchCodes: [],
+                flag: '🤖',
+                name: '二进制代码',
+                native: 'Binary (ASCII)',
+                phrase: '01000110 01001111 01001111 01001100 00100001',
+                pronunciation: 'FOOL!',
+                speechLang: 'en-US'
+            }
+        ];
+
+        // ==========================================
+        // 2. 设备/浏览器语言自动检测
+        // ==========================================
+        function detectUserLanguage() {
+            const browserLangs = (navigator.languages && navigator.languages.length)
+                ? navigator.languages
+                : [navigator.language || navigator.userLanguage || 'en'];
+
+            for (const rawLang of browserLangs) {
+                if (!rawLang) continue;
+                const normalized = rawLang.toLowerCase().trim();
+
+                // 1. 优先精确匹配完整区域标签（如 zh-hk, zh-tw, zh-mo, zh-cn, zh-sg）
+                const exactIndex = LANGUAGES.findIndex(item =>
+                    item.matchCodes.some(code => code === normalized)
+                );
+                if (exactIndex !== -1) {
+                    return { index: exactIndex, matchedTag: rawLang, isExact: true };
+                }
+
+                // 2. 其次匹配主语言代码前缀（如 en-US -> en, ja-JP -> ja）
+                const primarySubtag = normalized.split('-')[0];
+                const prefixIndex = LANGUAGES.findIndex(item =>
+                    item.matchCodes.some(code => code === primarySubtag || code.startsWith(primarySubtag + '-'))
+                );
+                if (prefixIndex !== -1) {
+                    return { index: prefixIndex, matchedTag: rawLang, isExact: true };
+                }
+            }
+
+            // 3. 默认回退英语
+            const fallbackIndex = LANGUAGES.findIndex(item => item.id === 'en');
+            return {
+                index: fallbackIndex !== -1 ? fallbackIndex : 0,
+                matchedTag: browserLangs[0] || 'en',
+                isExact: false
+            };
+        }
+
+        // ==========================================
+        // 3. 状态管理
+        // ==========================================
+        let currentIndex = 0;
+        let detectedLanguageIndex = 0;
+        let easterEggClicks = 0;
+        let captionResetTimer = null;
+
+        const EASTER_EGG_CAPTIONS = [
+            "别点了，说的就是你",
+            "点这么多次，实锤了",
+            "承认吧，你就是那个傻子",
+            "系统都精准认出你的语言了",
+            "傻人有傻福，祝你今天开心"
+        ];
+
+        // ==========================================
+        // 4. 初始化与渲染
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('total-count-badge').textContent = LANGUAGES.length;
+
+            const detection = detectUserLanguage();
+            currentIndex = detection.index;
+            detectedLanguageIndex = detection.index;
+
+            renderCard(currentIndex, false);
+            renderLanguageWall();
+
+            // 键盘快捷键
+            document.addEventListener('keydown', (e) => {
+                if (document.activeElement.tagName === 'INPUT') return;
+
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    nextLanguage();
+                } else if (e.code === 'Escape') {
+                    toggleWallModal(false);
+                }
+            });
+        });
+
+        function renderCard(index, animate = true) {
+            const item = LANGUAGES[index];
+            const stage = document.getElementById('stage-container');
+            const phraseEl = document.getElementById('main-phrase');
+
+            document.getElementById('lang-flag').textContent = item.flag;
+            document.getElementById('lang-name').textContent = item.name;
+            document.getElementById('lang-native').textContent = item.native;
+            document.getElementById('lang-pronunciation').textContent = item.pronunciation;
+
+            // 针对长字符编码（摩斯电码/二进制）使用等宽字体和适中字号，保持干净比例
+            if (item.id === 'morse' || item.id === 'binary') {
+                phraseEl.className = 'text-2xl sm:text-4xl md:text-5xl font-mono font-medium tracking-wider leading-snug text-ink break-all';
+            } else {
+                phraseEl.className = 'text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.15] text-ink break-words';
+            }
+            phraseEl.textContent = item.phrase;
+
+            // 更新顶部设备语言匹配胶囊
+            const matchPill = document.getElementById('device-match-pill');
+            const matchDot = document.getElementById('device-match-dot');
+            const matchText = document.getElementById('device-match-text');
+            const myLang = LANGUAGES[detectedLanguageIndex];
+
+            if (index !== detectedLanguageIndex) {
+                matchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-neutral-100 border border-hairline text-xs text-ink font-medium transition-colors cursor-pointer';
+                matchDot.className = 'w-1.5 h-1.5 rounded-full bg-neutral-400';
+                matchText.textContent = `切回设备语言：${myLang.name}`;
+                matchPill.onclick = () => selectSpecificLanguage(detectedLanguageIndex);
+            } else {
+                matchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-hairline text-xs text-muted transition-colors cursor-default';
+                matchDot.className = 'w-1.5 h-1.5 rounded-full bg-accent';
+                matchText.textContent = `已匹配设备语言：${myLang.name}`;
+                matchPill.onclick = null;
+            }
+
+            if (animate) {
+                stage.classList.remove('animate-fade-up');
+                void stage.offsetWidth;
+                stage.classList.add('animate-fade-up');
+            }
+        }
+
+        function nextLanguage() {
+            let nextIdx;
+            do {
+                nextIdx = Math.floor(Math.random() * LANGUAGES.length);
+            } while (nextIdx === currentIndex && LANGUAGES.length > 1);
+
+            currentIndex = nextIdx;
+            renderCard(currentIndex, true);
+        }
+
+        function selectSpecificLanguage(index) {
+            currentIndex = index;
+            renderCard(currentIndex, true);
+            toggleWallModal(false);
+        }
+
+        // ==========================================
+        // 5. 克制的文字点击彩蛋
+        // ==========================================
+        function handlePhraseClick() {
+            easterEggClicks++;
+            const captionEl = document.getElementById('sub-caption');
+            const msg = EASTER_EGG_CAPTIONS[(easterEggClicks - 1) % EASTER_EGG_CAPTIONS.length];
+
+            captionEl.textContent = msg;
+            captionEl.classList.remove('text-neutral-400');
+            captionEl.classList.add('text-accent', 'font-medium');
+
+            clearTimeout(captionResetTimer);
+            captionResetTimer = setTimeout(() => {
+                captionEl.textContent = '点击文字或按空格键切换';
+                captionEl.classList.remove('text-accent', 'font-medium');
+                captionEl.classList.add('text-neutral-400');
+            }, 2600);
+        }
+
+        // ==========================================
+        // 6. Web Speech API 语音朗读与复制
+        // ==========================================
+        function speakCurrentPhrase() {
+            const item = LANGUAGES[currentIndex];
+            const labelEl = document.getElementById('speak-label');
+
+            if (!('speechSynthesis' in window)) {
+                showToast('当前浏览器不支持语音朗读');
+                return;
+            }
+
+            try {
+                window.speechSynthesis.cancel();
+
+                const textToSpeak = (item.id === 'morse' || item.id === 'binary')
+                    ? "Fool, you are here!"
+                    : item.phrase;
+
+                const utterance = new SpeechSynthesisUtterance(textToSpeak);
+                utterance.lang = item.speechLang;
+                utterance.rate = 0.95;
+
+                labelEl.textContent = '朗读中...';
+
+                utterance.onend = () => {
+                    labelEl.textContent = '朗读';
+                };
+                utterance.onerror = () => {
+                    labelEl.textContent = '朗读';
+                    showToast('该语言语音包暂不可用');
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                labelEl.textContent = '朗读';
+                showToast('语音播放失败');
+            }
+        }
+
+        function copyCurrentPhrase() {
+            const item = LANGUAGES[currentIndex];
+            const shareText = `${item.phrase} (${item.name} · ${item.pronunciation})`;
+
+            const textArea = document.createElement('textarea');
+            textArea.value = shareText;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('已复制到剪贴板');
+            } catch (err) {
+                showToast('复制失败，请手动选择复制');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // ==========================================
+        // 7. 全部语言 Modal 与 Toast
+        // ==========================================
+        function toggleWallModal(show) {
+            const modal = document.getElementById('wall-modal');
+            const searchInput = document.getElementById('search-input');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                renderLanguageWall();
+                setTimeout(() => searchInput.focus(), 50);
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function renderLanguageWall() {
+            const grid = document.getElementById('wall-grid');
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            grid.innerHTML = '';
+
+            LANGUAGES.forEach((item, index) => {
+                const match =
+                    item.name.toLowerCase().includes(query) ||
+                    item.native.toLowerCase().includes(query) ||
+                    item.phrase.toLowerCase().includes(query) ||
+                    item.pronunciation.toLowerCase().includes(query);
+
+                if (!match) return;
+
+                const isSelected = index === currentIndex;
+                const isDeviceLang = index === detectedLanguageIndex;
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.onclick = () => selectSpecificLanguage(index);
+                card.className = `text-left p-3.5 rounded-xl border transition-colors cursor-pointer flex flex-col justify-between gap-1.5 ${
+                    isSelected
+                        ? 'bg-neutral-100 border-ink'
+                        : 'bg-white hover:bg-neutral-50 border-hairline'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 w-full">
+                        <div class="flex items-center gap-1.5 truncate">
+                            <span class="text-sm">${item.flag}</span>
+                            <span class="text-xs font-medium text-ink truncate">${item.name}</span>
+                        </div>
+                        ${isDeviceLang ? '<span class="text-[10px] text-accent font-medium shrink-0">设备语言</span>' : ''}
+                    </div>
+                    <div class="text-base font-semibold text-ink truncate w-full">
+                        ${item.phrase}
+                    </div>
+                    <div class="text-[11px] font-mono text-muted truncate w-full">
+                        ${item.pronunciation}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-message').textContent = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
